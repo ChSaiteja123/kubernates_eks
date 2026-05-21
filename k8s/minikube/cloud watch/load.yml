@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: load-gen
+  labels:
+    app: load-gen
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: load-gen
+  template:
+    metadata:
+      labels:
+        app: load-gen
+    spec:
+      containers:
+        - name: load-gen
+          image: jordi/ab
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: TARGET_URL
+              value: "http://nginx-service.default.svc.cluster.local"
+            - name: REQUESTS
+              value: "10000"
+            - name: CONCURRENCY
+              value: "100" 
+            - name: SLEEP_DURATION
+              value: "10s"
+          resources:
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+            requests:
+              cpu: "200m"
+              memory: "128Mi"
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -e
+              echo "[load-gen]Starting load generation. Target: $TARGET_URL, Requests: $REQUESTS, Concurrency: $CONCURRENCY"  
+              while true; do
+                echo "---- $(date -u) -START ab run ----"
+                ab -n $REQUESTS -c $CONCURRENCY $TARGET_URL/ > /dev/null 2>&1 || echo "[load-gen]Load generation command failed. Retrying..."
+                echo "---- $(date -u) -END ab run ----"
+                echo "[load-gen]Completed a round of load generation. Sleeping for $SLEEP_DURATION..."
+                sleep $SLEEP_DURATION
+              done
+      restartPolicy: Always
+

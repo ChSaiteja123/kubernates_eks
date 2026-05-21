@@ -1,0 +1,63 @@
+A DaemonSet ensures that a specific Pod runs on every (or selected) node in your Kubernetes cluster. It's ideal for running background services that should exist on each node, such as:
+
+Log collectors (e.g. Fluent Bit, Filebeat)
+Monitoring agents (e.g. Prometheus Node Exporter)
+Network plugins (e.g. Calico, Cilium)
+Security agents (e.g. Falco)
+
+Key Characteristics
+One Pod per node (unless node selectors/affinity is applied)
+Automatically runs on newly added nodes
+Deletes Pods when nodes are removed
+Often used for infra-level workloads
+
+
+
+eksctl create cluster --name=ekswithsai \
+  --version 1.35 \
+  --region=ap-south-1 \
+  --nodegroup-name ng-default \
+  --node-type t3.small \
+  --nodes 2 \
+  --managed
+  --node-ami-family=AmazonLinux2023
+
+
+>eksctl utils associate-iam-oidc-provider --cluster ekswithavinash --approve
+
+kubectl get all -A
+
+
+
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: example-daemonset
+  labels:
+
+spec:
+  selector:
+    matchLabels:
+      app: example
+  template:
+    metadata:
+      labels:
+        app: example
+    spec:
+      containers:
+      - name: example-container
+        image: nginx
+
+kubectl apply -f nginx-daemonset.yaml
+kubectl get daemonsets
+kubectl get pods -o wide  # Observe 1 pod per node
+
+spec:
+  template:
+    spec:
+      nodeSelector:
+        dedicated: monitoring
+
+
+kubectl label node <node-name> dedicated=monitoring
+        

@@ -1,0 +1,171 @@
+ommon Use Cases of Helm in EKS
+Deploying Enterprise Applications → Use Helm to deploy and manage microservices-based applications.
+Installing Monitoring Tools → Prometheus, Grafana, Loki, and Fluentd are installed via Helm in EKS.
+Managing Database Deployments → Deploy MySQL, PostgreSQL, or MongoDB using Helm charts.
+CI/CD Integration → Automate Helm deployments in Jenkins, GitHub Actions, or ArgoCD.
+Managing Configurations → Helm values.yaml helps manage different configurations for dev, staging, and prod environments.
+
+
+Key Components of Helm:
+Helm CLI → Command-line tool to install and manage Helm charts.
+Helm Chart → A collection of YAML files that define Kubernetes resources (Deployment, Service, ConfigMaps, etc.).
+Helm Repository → A storage location for charts (e.g., ArtifactHub, Bitnami Helm Repo).
+Values File (values.yaml) → Configurable parameters for the Helm chart.
+
+
+Example 1: Install Nginx Using Helm on EKS
+Step 1: Install Helm (if not installed)
+curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+Step 2: Add the Bitnami Helm Repository
+helm repo add bitnami https://charts.bitnami.com/bitnami
+helm repo update
+Step 3: Install Nginx
+
+helm install my-nginx bitnami/nginx
+helm install my-nginx bitnami/nginx --set service.type=LoadBalancer
+ 
+
+Step 4: Verify the Deployment
+kubectl get pods
+kubectl get svc
+Step 5: Uninstall Nginx
+helm uninstall my-nginx
+
+
+helm upgrade my-nginx bitnami/nginx
+
+helm pull bitnami/nginx --untar
+
+create new helm
+
+helm create mynodeapp
+
+my-app/
+├── charts/
+├── templates/
+│   ├── deployment.yaml
+│   ├── service.yaml
+│   ├── ingress.yaml
+│   ├── _helpers.tpl
+│   └── NOTES.txt
+├── values.yaml
+├── Chart.yaml
+└── README.md
+
+
+helm repo update
+
+helm status my-nginx
+
+helm get values my-nginx --service.type=LoadBalancer
+
+helm install test-nnginx bitnami/nginx --dry-run --debug
+
+helm template my-nginx bitnami/nginnx --debug
+
+pdate values.yaml
+Modify values.yaml to define service as NodePort and set up necessary configurations:
+
+replicaCount: 1
+
+image:
+  repository: node
+  pullPolicy: IfNotPresent
+  tag: latest
+
+service:
+  type: NodePort
+  port: 3000
+  nodePort: 32000  # Choose a port in range 30000-32767
+
+ingress:
+  enabled: false
+
+resources: {}
+
+autoscaling:
+  enabled: false
+
+nodeSelector: {}
+
+tolerations: []
+
+affinity: {}
+
+
+Update templates/deployment.yaml
+Ensure the Deployment file correctly defines the Node.js container:
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-deployment
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: nodeapp
+  template:
+    metadata:
+      labels:
+        app: nodeapp
+    spec:
+      containers:
+        - name: nodeapp
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          command: ["node", "-e", "require('http').createServer((req, res) => res.end('Hello from Node.js!')).listen(3000)"]
+          ports:
+            - containerPort: 3000
+
+Update templates/service.yaml
+Modify service.yaml to support both ClusterIP and NodePort:
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-service
+spec:
+  type: {{ .Values.service.type }}
+  selector:
+    app: nodeapp
+  ports:
+    - protocol: TCP
+      port: {{ .Values.service.port }}
+      targetPort: 3000
+      {{- if eq .Values.service.type "NodePort" }}
+      nodePort: {{ .Values.service.nodePort }}
+      {{- end }}
+
+
+Step 3: Remove Unnecessary Files
+Since we are not using a ServiceAccount and HPA, remove these files:
+
+rm mynodeapp/templates/serviceaccount.yaml
+rm mynodeapp/templates/hpa.yaml
+Step 4: Install or Upgrade the Helm Chart
+Deploy the Helm chart using:
+
+helm install my-node-app ./mynodeapp
+If already installed, upgrade with:
+
+helm upgrade my-node-app ./mynodeapp
+Step 5: Verify the Deployment
+Check if the pod is running:
+
+kubectl get pods
+Check the service type:
+
+kubectl get svc my-node-app-service
+Step 6: Access the Application
+Find the Node IP:
+
+kubectl get nodes -o wide
+Find the NodePort:
+
+kubectl get svc my-node-app-service -o yaml | grep nodePort
+Access the application:
+
+curl http://<NODE_IP>:32000
+or open the browser:
+
+http://<NODE_IP>:32000

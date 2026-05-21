@@ -1,0 +1,136 @@
+
+
+
+
+eksctl create cluster --name=ekswithsai \
+  --version 1.35 \
+  --region=ap-south-1 \
+  --zones=ap-south-1a,ap-south-1b \
+  --nodegroup-name ng-default \
+  --node-type t3.small \
+  --nodes 2 \
+  --managed
+
+eksctl get cluster
+
+eksctl create cluster --config-file=eksctl-create.yaml
+
+kubectl get all
+
+eksctl delete cluster --name=ekswithsai
+
+
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: nginx-pod
+  labels:
+    app: nginx
+spec:
+  containers:
+    - name: nginx-container
+      image: nginx
+      ports:
+        - containerPort: 80
+
+kubectl apply -f pod.yml
+kubectl delete pod nginx-pod
+
+apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  name: nginx-replicaset
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: nginx
+  template:
+    metadata:
+      labels:
+        app: nginx
+    spec:
+      containers:
+        - name: nginx-container
+          image: nginx
+          ports:
+            - containerPort: 80
+
+kubectl apply -f replicaset.yml
+kubectl delete replicaset nginx-replicaset
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-deployment
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: nginx
+  template:
+    metadata:
+      labels:
+        app: nginx
+    spec:
+      containers:
+        - name: nginx-container
+          image: nginx
+          ports:
+            - containerPort: 80
+
+kubectl apply -f deployment.yml
+kubectl delete deployment nginx-deployment
+
+services
+clusterIP: default, internal to cluster
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx-service
+  spec:
+  selector:
+    app: nginx
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 80
+  type: ClusterIP
+
+
+expose service to external world using NodePort and LoadBalancer
+
+
+htt
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx-service
+spec:
+  selector:
+    app: nginx
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 80
+  type: NodePort
+
+
+kubectl get service
+
+
+  apiVersion: v1
+kind: Service
+metadata:
+  name: nginx-service
+spec:
+  selector:
+    app: nginx
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 80
+  type: LoadBalancer
